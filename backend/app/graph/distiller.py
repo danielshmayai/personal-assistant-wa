@@ -204,6 +204,8 @@ def _build_system_prompt(
 
 def _to_whatsapp(text: str) -> str:
     """Convert common markdown to WhatsApp-compatible format."""
+    # WhatsApp has no markdown links: keep the label and one clickable URL.
+    text = re.sub(r'!?\[([^\]]*)\]\((https?://(?:[^()\s]|\([^()\s]*\))+)\)', lambda m: f"{m.group(1)}: {m.group(2)}" if m.group(1) else m.group(2), text)
     text = re.sub(r'\*\*(.+?)\*\*', r'*\1*', text)
     text = re.sub(r'__(.+?)__', r'*\1*', text)
     text = re.sub(r'^#{1,6}\s+(.+)$', r'*\1*', text, flags=re.MULTILINE)

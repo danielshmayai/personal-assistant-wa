@@ -328,27 +328,49 @@ import re as _re
 from urllib.parse import quote as _quote
 
 
+def _default_country_code() -> str:
+    """Country code for local numbers: the owner's own (MY_WHATSAPP_ID), else Israel."""
+    from app.config import MY_WHATSAPP_ID
+    own = _re.sub(r"\D", "", MY_WHATSAPP_ID.split("@")[0])
+    for cc in ("972", "1", "44"):
+        if own.startswith(cc):
+            return cc
+    return "972"
+
+
 def _normalize_phone(raw: str) -> str:
-    digits = _re.sub(r"\D", "", raw)
+    """Digits-only international number for wa.me, or "" if it isn't one.
+
+    "050-609-6546" (a local number, single leading 0) gets the default country
+    code — wa.me needs the international form, so a local number silently
+    opened a broken chat.
+    """
+    digits = _re.sub(r"\D", "", raw or "")
     if digits.startswith("00"):
         digits = digits[2:]
-    return digits
+    elif digits.startswith("0"):
+        digits = _default_country_code() + digits[1:]
+    return digits if 8 <= len(digits) <= 15 else ""
 
 
 @tool
-def build_whatsapp_link(phone: str, message: str = "") -> str:
-    """Build a clickable wa.me deep link for a WhatsApp contact.
-    Returns a markdown link that opens WhatsApp (optionally with a pre-filled message).
-    phone: international number, e.g. '+972501234567' or '00972501234567'
-    message: optional pre-filled text for the chat"""
+def build_whatsapp_link(phone: str, message: str = "", name: str = "") -> str:
+    """Make a one-tap link that opens WhatsApp to a contact, optionally with a
+    pre-filled message ("send WhatsApp to X", "create a link to message Y").
+    phone: any format, local ("050-1234567") or international ("+972501234567").
+    message: optional text to pre-fill. name: who it's for, used as the label."""
     normalized = _normalize_phone(phone)
     if not normalized:
-        return f"Could not parse phone number: {phone!r}"
+        return f"Could not parse phone number: {phone!r} — ask the user for the full number."
     url = f"https://wa.me/{normalized}"
     if message.strip():
-        url += f"?text={_quote(message.strip())}"
-    label = phone if phone.startswith("+") else f"+{normalized}"
-    return f"[WhatsApp {label}]({url})"
+        url += f"?text={_quote(message.strip(), safe='')}"  # parens too: they end a markdown link
+    label = f"💬 WhatsApp ל-{name.strip()}" if name.strip() else f"💬 WhatsApp +{normalized}"
+    return (
+        f"[{label}]({url})\n"
+        "(Put this link in your reply exactly as given — it shows as a button. "
+        "Don't repeat the URL or the message text.)"
+    )
 
 
 # Exported list for graph nodes

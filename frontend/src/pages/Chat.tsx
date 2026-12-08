@@ -5,6 +5,7 @@ import { api, ApiError } from "../lib/api";
 import { useSession } from "../lib/session";
 import { Button, Spinner, cn } from "../components/ui";
 import { ConversationHistory, type HistoryMessage } from "../components/ConversationHistory";
+import { MessageText } from "../components/MessageText";
 
 interface Message {
   role: "user" | "assistant";
@@ -411,13 +412,13 @@ export default function Chat() {
             <div
               dir="auto"
               className={cn(
-                "max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+                "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
                 m.role === "user"
                   ? "bg-indigo-600 text-white"
                   : "border border-slate-800 bg-slate-900",
               )}
             >
-              {m.text}
+              {m.role === "assistant" ? <MessageText text={m.text} /> : m.text}
               {m.streaming && (
                 <span className="mt-1 flex items-center gap-2 text-xs text-slate-400">
                   <Spinner className="h-3 w-3" />
