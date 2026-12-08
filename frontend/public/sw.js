@@ -12,11 +12,14 @@ const PRECACHE_URLS = [
 ];
 
 // ── Install ──────────────────────────────────────────────────────────────────
-// Precache the app shell. Do NOT call skipWaiting() here — the user decides
-// when to activate the new version.
+// Precache the app shell and take over right away. Waiting for every tab to
+// close meant an installed app (which never fully closes) kept running an
+// old version indefinitely after each deploy.
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(PRECACHE_URLS))
+    caches.open(CACHE)
+      .then(cache => cache.addAll(PRECACHE_URLS))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -33,11 +36,6 @@ self.addEventListener('activate', event => {
   );
 });
 
-// ── Message ───────────────────────────────────────────────────────────────────
-// The app sends 'SKIP_WAITING' when the user clicks an "Update" toast button.
-self.addEventListener('message', event => {
-  if (event.data === 'SKIP_WAITING') self.skipWaiting();
-});
 
 // ── Push ──────────────────────────────────────────────────────────────────────
 // Reminders and the morning brief, sent by the server's scheduler. Skipped
@@ -95,26 +93,26 @@ self.addEventListener('fetch', event => {
       url.pathname.startsWith('/auth/')) return;
 
   if (request.mode === 'navigate') {
-    // App shell (index.html): stale-while-revalidate.
-    event.respondWith(staleWhileRevalidate(request));
+    // App shell (index.html): network-first, so a deploy is live on the next
+    // open; the cached copy is only for offline.
+    event.respondWith(networkFirst(request));
   } else {
-    // Static assets: cache-first.
+    // Static assets (content-hashed file names): cache-first.
     event.respondWith(cacheFirst(request));
   }
 });
 
 // ── Strategies ───────────────────────────────────────────────────────────────
 
-async function staleWhileRevalidate(request) {
+async function networkFirst(request) {
   const cache = await caches.open(CACHE);
-  const cached = await cache.match(request);
-
-  const networkPromise = fetch(request).then(response => {
-    if (response.ok) cache.put(request, response.clone());
+  try {
+    const response = await fetch(request, { cache: 'no-store' });
+    if (response.ok) cache.put('/', response.clone());
     return response;
-  }).catch(() => null);
-
-  return cached ?? await networkPromise;
+  } catch {
+    return (await cache.match('/')) ?? new Response('Offline', { status: 503 });
+  }
 }
 
 async function cacheFirst(request) {

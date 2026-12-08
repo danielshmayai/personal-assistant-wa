@@ -4,10 +4,25 @@
 import { api } from "./api";
 export function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
+  // A page that was already controlled reloads once when a new version takes
+  // over, so a deploy shows up without clearing caches by hand.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    window.location.reload();
+  });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch((err) => {
-      console.warn("Service worker registration failed", err);
-    });
+    navigator.serviceWorker
+      .register("/sw.js", { updateViaCache: "none" })
+      .then((reg) => {
+        // An installed app is reopened from the background, not reloaded.
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") void reg.update().catch(() => {});
+        });
+      })
+      .catch((err) => console.warn("Service worker registration failed", err));
   });
 }
 
