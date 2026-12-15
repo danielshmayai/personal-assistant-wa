@@ -144,6 +144,7 @@ Product (`product/routers`, behind gateway :8080; cookie session, tenant-scoped)
 | `auth`, `me`, `onboarding` | `/auth/*`, `/api/me*`, `/api/onboarding` | Login, profile, onboarding |
 | `secrets`, `modules` | `/api/secrets`, `/api/modules` | Per-tenant BYO keys, module toggles |
 | `google_connect` | `/api/google/connect`, `/auth/google/callback` | Tenant Google OAuth |
+| `finance` | `/api/finance`, `/api/finance/check` | Owner-only household finance data file; only via the gateway's tailnet-only block (port 81 → host 127.0.0.1:8081 → `tailscale serve :10443`), 404 on the Funnel-facing block |
 | `chat` | `/ws/chat`, `/api/upload`, `/api/conversations[/{id}[/messages]]` | Streaming chat, attachments, history (own `web_<scope>_` threads only) |
 | `voice` | `/api/stt`, `/api/tts` | Speech to text (Gemini), text to speech |
 | `dashboard` | `/api/today`, `/api/calendar-today`, `/api/jobs`, `/api/activity`, `/api/proactive-cards` | Home + Activity data |

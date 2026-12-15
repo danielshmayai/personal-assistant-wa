@@ -140,7 +140,7 @@ async def health():
 
 
 from product.routers import (  # noqa: E402
-    admin, auth, brief, chat, dashboard, drive_proxy, fitness, garmin, google_connect, leads, me,
+    admin, auth, brief, chat, dashboard, drive_proxy, finance, fitness, garmin, google_connect, leads, me,
     memory, modules, nutrition, onboarding, push, secrets, smart_home, voice,
 )
 
@@ -154,6 +154,7 @@ app.include_router(chat.router)
 app.include_router(admin.router)
 app.include_router(nutrition.router)
 app.include_router(fitness.router)
+app.include_router(finance.router)
 app.include_router(garmin.router)
 app.include_router(dashboard.router)
 app.include_router(smart_home.router)

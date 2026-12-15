@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finance · sign in</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 16px/1.6 system-ui, sans-serif; background: #0f151b; color: #e6edf3; }
+    main { max-width: 360px; padding: 24px; text-align: center; }
+    a { display: inline-block; margin-top: 16px; padding: 10px 20px; border-radius: 8px; background: #2dd4bf; color: #0f151b; font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 style="font-size:20px;margin:0 0 8px">צריך להתחבר ל-Assistant</h1>
+    <p style="margin:0">הפיננסים פתוחים רק לבעלים, אחרי כניסה ל-Assistant. התחבר שם ואז חזור לכאן.</p>
+    <a id="go" href="/">לכניסה</a>
+  </main>
+  <script>
+    // Same host name as this page; the main Assistant address uses another port.
+    const h = location.hostname;
+    document.getElementById('go').href = (h === 'localhost' || h === '127.0.0.1') ? 'http://localhost:8080/' : `https://${h}:8443/`;
+  </script>
+</body>
+</html>

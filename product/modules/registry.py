@@ -40,13 +40,20 @@ MODULES: list[Module] = [
     Module("scheduling", "Scheduling", "Reminders and scheduled actions (owner-only pending sign-off)",
            owner_only=True),
     Module("tts", "Text-to-Speech", "Voice replies", secret_keys=("GOOGLE_TTS_API_KEY",)),
+    # Household finance (net worth, retirement forecast). Owner-only for good: it
+    # serves the owner's own data file, and only over the tailnet (see
+    # product/routers/finance.py). No assistant tools, so no tool group.
+    Module("finance", "Finance", "Household net worth and retirement forecast (tailnet only)",
+           owner_only=True, default_on=True),
 ]
 
 MODULES_BY_ID = {m.id: m for m in MODULES}
 
 
 def default_enabled_ids() -> list[str]:
-    return [m.id for m in MODULES if m.default_on or m.core]
+    # Owner-only modules are never seeded as rows; the owner gets default_on via
+    # get_enabled_modules' fallback, and other tenants never get a row at all.
+    return [m.id for m in MODULES if (m.default_on or m.core) and not m.owner_only]
 
 
 def allowed_ids_for(is_owner: bool) -> set[str]:

@@ -54,10 +54,15 @@ services:
       WAHA_API_KEY: ${WAHA_API_KEY:-}
       WAHA_SESSION: ${WAHA_SESSION:-default}
       MY_WHATSAPP_ID: ${MY_WHATSAPP_ID:-}
+      # Finance module (owner-only, tailnet-only): the household data file.
+      FINANCE_DATA_FILE: /data/finance/${FINANCE_DATA_FILENAME:-finance-data.json}
     volumes:
       # Bind-mounted to a host folder (not a hidden Docker volume) so each
       # tenant's Obsidian vault is visible on disk and covered by H: backups.
       - ${HOST_TENANT_VAULTS:-H:/Obsidian/tenants}:/data/vaults
+      # Host folder holding finance-data.json (e.g. a synced OneDrive folder).
+      # Set HOST_FINANCE_DATA_DIR in .env; the data is never committed.
+      - ${HOST_FINANCE_DATA_DIR:-finance-data}:/data/finance
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
       interval: 15s
@@ -73,12 +78,22 @@ services:
     image: nginx:alpine
     ports:
       - "8080:80"
+      # Finance, tailnet only: bound to this host's loopback and published with
+      # `tailscale serve --bg --https=10443 http://127.0.0.1:8081` (never Funnel).
+      - "127.0.0.1:8081:81"
     volumes:
       - ./deploy/nginx.product.conf:/etc/nginx/conf.d/default.conf:ro
       - ./frontend/dist:/usr/share/nginx/html:ro
+      # The finance app's code folder (HOST_FINANCE_APP_DIR in .env). The gateway
+      # serves only its allow-listed files, and only to the signed-in owner.
+      - ${HOST_FINANCE_APP_DIR:-./deploy/finance-signin}:/usr/share/nginx/finance:ro
+      - ./deploy/finance-signin:/usr/share/nginx/finance-signin:ro
     depends_on:
       - product-api
     networks: [pa-product-net]
+
+volumes:
+  finance-data:
 
 networks:
   # The engine's network, created by docker-compose.yml. Shared so product-api
