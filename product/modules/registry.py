@@ -40,8 +40,9 @@ MODULES: list[Module] = [
     Module("scheduling", "Scheduling", "Reminders and scheduled actions (owner-only pending sign-off)",
            owner_only=True),
     Module("tts", "Text-to-Speech", "Voice replies", secret_keys=("GOOGLE_TTS_API_KEY",)),
-    # Household finance (net worth, retirement forecast). Owner-only for good: it
-    # serves the owner's own data file, and only over the tailnet (see
+    # Household finance (net worth, retirement forecast). Owner-only as a module:
+    # tenants can never toggle it on. Besides the owner, only sign-in emails on
+    # FINANCE_ALLOWED_EMAILS reach it, and only over the tailnet (see
     # product/routers/finance.py). No assistant tools, so no tool group.
     Module("finance", "Finance", "Household net worth and retirement forecast (tailnet only)",
            owner_only=True, default_on=True),

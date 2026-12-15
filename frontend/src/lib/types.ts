@@ -45,6 +45,7 @@ export interface Me {
   secrets: SecretInfo[];
   google_connected: boolean;
   gemini: GeminiAccess;
+  finance_access?: boolean;
 }
 
 export interface SecretSaveResponse {

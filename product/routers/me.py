@@ -9,6 +9,7 @@ from product.deps import require_session
 from product.modules.registry import MODULES, allowed_ids_for
 from product.modules.store import get_enabled_modules
 from product.offboarding import delete_tenant_data
+from product.routers.finance import is_allowed_member
 from product.secrets import get_secrets_backend
 from product.secrets.catalog import SECRET_SPECS
 from product.tenancy.models import Tenant
@@ -53,6 +54,9 @@ async def me(tenant: Tenant = Depends(require_session)):
             "is_owner": tenant.is_owner,
             "onboarded": tenant.onboarded_at is not None,
         },
+        # Finance is a separate tailnet-only app; the dashboard links to it for
+        # the owner (module on) and for tenants on FINANCE_ALLOWED_EMAILS.
+        "finance_access": ("finance" in enabled) if tenant.is_owner else is_allowed_member(tenant),
         "modules": [
             {
                 **asdict(m),

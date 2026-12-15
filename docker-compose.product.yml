@@ -54,8 +54,10 @@ services:
       WAHA_API_KEY: ${WAHA_API_KEY:-}
       WAHA_SESSION: ${WAHA_SESSION:-default}
       MY_WHATSAPP_ID: ${MY_WHATSAPP_ID:-}
-      # Finance module (owner-only, tailnet-only): the household data file.
+      # Finance module (tailnet-only): the household data file, and the
+      # sign-in emails besides the owner's that may open it (comma-separated).
       FINANCE_DATA_FILE: /data/finance/${FINANCE_DATA_FILENAME:-finance-data.json}
+      FINANCE_ALLOWED_EMAILS: ${FINANCE_ALLOWED_EMAILS:-}
     volumes:
       # Bind-mounted to a host folder (not a hidden Docker volume) so each
       # tenant's Obsidian vault is visible on disk and covered by H: backups.

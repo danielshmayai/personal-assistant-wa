@@ -1,11 +1,13 @@
-"""Owner-only household finance API, reachable only over the tailnet.
+"""Household finance API: the owner plus an explicit allow list, tailnet only.
 
 Serves and saves one JSON data file (finance-data.json) that lives on the host
 (a synced OneDrive folder mounted into the container). The finance UI itself is
 the standalone finance app, served by the gateway's tailnet-only server block.
 
 Access rules, all enforced here as well as at the gateway:
-- the owner tenant only, with the "finance" module enabled;
+- the owner tenant, with the "finance" module enabled, or a tenant whose
+  sign-in email is in FINANCE_ALLOWED_EMAILS (comma-separated; e.g. a spouse
+  who shares the household data). Nobody else, whatever their module toggles;
 - only via the tailnet-only gateway block, which sets X-PA-Channel: tailnet.
   The public gateway block strips that header and returns 404 for /api/finance,
   so a request arriving over Tailscale Funnel can never reach this data.
@@ -29,7 +31,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from product.deps import require_module
+from product.deps import require_session
 from product.tenancy.models import Tenant
 
 logger = logging.getLogger("product.finance")
@@ -42,7 +44,25 @@ MAX_BYTES = 2 * 1024 * 1024
 BACKUPS_KEPT = 72
 
 _lock = threading.Lock()
-_module_gate = require_module("finance")
+
+
+def allowed_emails() -> set[str]:
+    raw = os.getenv("FINANCE_ALLOWED_EMAILS", "")
+    return {e.strip().lower() for e in raw.split(",") if e.strip()}
+
+
+def is_allowed_member(tenant: Tenant) -> bool:
+    """A non-owner tenant the owner listed in FINANCE_ALLOWED_EMAILS."""
+    return not tenant.is_owner and (tenant.email or "").strip().lower() in allowed_emails()
+
+
+def owner_has_module(tenant: Tenant) -> bool:
+    from product.modules.store import get_enabled_modules
+    return "finance" in get_enabled_modules(tenant.id, True)
+
+
+def has_finance_access(tenant: Tenant) -> bool:
+    return owner_has_module(tenant) if tenant.is_owner else is_allowed_member(tenant)
 
 
 def data_file() -> Path:
@@ -53,11 +73,15 @@ def backup_dir() -> Path:
     return Path(os.getenv("FINANCE_BACKUP_DIR", str(data_file().parent / "finance-backups")))
 
 
-async def _gate(request: Request, tenant: Tenant = Depends(_module_gate)) -> Tenant:
+async def _gate(request: Request, tenant: Tenant = Depends(require_session)) -> Tenant:
     # 404 rather than 403 everywhere: outside its own channel the feature does not exist.
     if request.headers.get(CHANNEL_HEADER) != CHANNEL_VALUE:
         raise HTTPException(status_code=404, detail="not_found")
-    if not tenant.is_owner:
+    if tenant.is_owner:
+        if not owner_has_module(tenant):
+            raise HTTPException(status_code=403, detail="module_disabled")
+        return tenant
+    if not is_allowed_member(tenant):
         raise HTTPException(status_code=404, detail="not_found")
     return tenant
 

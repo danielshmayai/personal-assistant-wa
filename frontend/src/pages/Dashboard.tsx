@@ -29,7 +29,7 @@ export default function Dashboard() {
     ...Object.entries(MODULE_TABS)
       .filter(([id]) => enabledIds.has(id))
       .map(([, tab]) => tab),
-    ...(me.tenant.is_owner && enabledIds.has("finance")
+    ...(me.finance_access
       ? [{ path: "finance", label: "Finance", icon: "💰", href: financeUrl() }]
       : []),
     { path: "/activity", label: "Activity", icon: "📜" },
